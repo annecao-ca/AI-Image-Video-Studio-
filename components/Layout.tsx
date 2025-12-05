@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, createContext, useContext, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { 
+import {
   LayoutGrid, Folder, Type, Film, Wand2, Bot, Settings, Menu, X, Globe, Mic, Scissors, Radio, Clapperboard, Grid3x3, Zap, Book, Youtube, Sparkles, CheckCircle2, AlertCircle, Info, MessageSquare, Calendar, Music, Search, Bell, Command, ChevronRight, ArrowRight, Home, Building, Key, Cloud, BarChart3, Tv, Headphones, GitBranch
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -19,7 +19,7 @@ interface ToastContextType {
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
-export const ToastContext = createContext<ToastContextType>({ showToast: () => {} });
+export const ToastContext = createContext<ToastContextType>({ showToast: () => { } });
 
 export const useToast = () => useContext(ToastContext);
 
@@ -76,13 +76,13 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
   const [initialInfoTab, setInitialInfoTab] = useState<'info' | 'workflow' | 'contact' | 'donate'>('info');
-  
+
   // Search / Command Palette State
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const navScrollRef = useRef<HTMLDivElement>(null);
-  
+
   // Global Tooltip State
   const [hoveredTooltip, setHoveredTooltip] = useState<{ label: string | React.ReactNode, top: number, left: number } | null>(null);
 
@@ -120,7 +120,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       }
     } else {
       // Fallback for dev environments without the bridge, assume connected via env
-      setApiKeyStatus('connected'); 
+      setApiKeyStatus('connected');
     }
   };
 
@@ -210,12 +210,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   // Filter tools based on search query
   const getFilteredTools = () => {
     if (!searchQuery) return TOOL_GROUPS;
-    
+
     const lowerQuery = searchQuery.toLowerCase();
     return TOOL_GROUPS.map(group => ({
       ...group,
-      items: group.items.filter(item => 
-        item.label.toLowerCase().includes(lowerQuery) || 
+      items: group.items.filter(item =>
+        item.label.toLowerCase().includes(lowerQuery) ||
         item.desc.toLowerCase().includes(lowerQuery)
       )
     })).filter(group => group.items.length > 0);
@@ -235,17 +235,17 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   return (
     <ToastContext.Provider value={{ showToast }}>
       <div className="min-h-screen bg-black text-gray-100 font-sans flex flex-col overflow-hidden selection:bg-brand-500/30 selection:text-brand-400">
-        
+
         {/* --- GLOBAL TOASTS --- */}
         <div className="fixed top-20 right-6 z-[110] flex flex-col gap-2 pointer-events-none">
           {toasts.map(toast => (
-            <div 
+            <div
               key={toast.id}
               className={`
                 pointer-events-auto flex items-center p-4 rounded-2xl shadow-2xl border animate-slideInRight backdrop-blur-xl
-                ${toast.type === 'success' ? 'bg-gray-900/80 border-gray-800 text-brand-400 ring-1 ring-brand-500/20' : 
-                  toast.type === 'error' ? 'bg-gray-900/80 border-red-500/30 text-red-400 ring-1 ring-red-500/20' : 
-                  'bg-gray-900/80 border-gray-800 text-white'}
+                ${toast.type === 'success' ? 'bg-gray-900/80 border-gray-800 text-brand-400 ring-1 ring-brand-500/20' :
+                  toast.type === 'error' ? 'bg-gray-900/80 border-red-500/30 text-red-400 ring-1 ring-red-500/20' :
+                    'bg-gray-900/80 border-gray-800 text-white'}
               `}
             >
               {toast.type === 'success' && <CheckCircle2 size={20} className="mr-3 text-brand-500" />}
@@ -259,17 +259,17 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
         {/* --- COMMAND PALETTE (SEARCH MODAL) --- */}
         {searchOpen && (
           <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-start justify-center pt-24 px-4 animate-fadeIn" onClick={() => setSearchOpen(false)}>
-            <div 
+            <div
               className="w-full max-w-2xl bg-gray-900/95 border border-gray-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-slideInUp ring-1 ring-white/10"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Search Header */}
               <div className="flex items-center px-4 py-4 border-b border-gray-800">
                 <Search className="text-gray-400 mr-3" size={20} />
-                <input 
+                <input
                   ref={searchInputRef}
-                  type="text" 
-                  placeholder="Tìm kiếm công cụ, dự án, hoặc lệnh..." 
+                  type="text"
+                  placeholder="Tìm kiếm công cụ, dự án, hoặc lệnh..."
                   className="flex-1 bg-transparent text-white text-lg placeholder-gray-500 outline-none"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -312,11 +312,11 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                   </div>
                 )}
               </div>
-              
+
               {/* Footer Hint */}
               <div className="bg-gray-950 px-4 py-2 border-t border-gray-800 flex justify-between text-[10px] text-gray-500">
-                 <span>Dùng phím mũi tên để di chuyển</span>
-                 <span>Nhấn Enter để chọn</span>
+                <span>Dùng phím mũi tên để di chuyển</span>
+                <span>Nhấn Enter để chọn</span>
               </div>
             </div>
           </div>
@@ -324,186 +324,186 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
         {/* --- GLOBAL FIXED TOOLTIP --- */}
         {hoveredTooltip && (
-          <div 
+          <div
             className="fixed z-[120] bg-gray-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-xl border border-gray-700 whitespace-nowrap animate-fadeIn pointer-events-none transform -translate-x-1/2"
-            style={{ 
-              top: hoveredTooltip.top, 
-              left: hoveredTooltip.left, 
+            style={{
+              top: hoveredTooltip.top,
+              left: hoveredTooltip.left,
             }}
           >
-             <div className="absolute left-1/2 -top-1 -translate-x-1/2 w-2 h-2 bg-gray-800 border-l border-t border-gray-700 transform rotate-45"></div>
-             <span className="relative z-10 tracking-wide">{hoveredTooltip.label}</span>
+            <div className="absolute left-1/2 -top-1 -translate-x-1/2 w-2 h-2 bg-gray-800 border-l border-t border-gray-700 transform rotate-45"></div>
+            <span className="relative z-10 tracking-wide">{hoveredTooltip.label}</span>
           </div>
         )}
 
         {/* --- TOP HEADER NAVIGATION --- */}
         <header className="h-16 border-b border-gray-800 bg-black/90 backdrop-blur-xl fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 md:px-6">
-          
+
           {/* Logo Area */}
           <div className="flex items-center gap-4">
-             <button 
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)} 
-                className="md:hidden text-gray-400 hover:text-white"
-                aria-label="Open Menu"
-             >
-               <Menu size={24} />
-             </button>
-             
-             <Link to="/" className="flex items-center group" onClick={() => openInfoModal('info')}>
-                <div className="w-9 h-9 bg-gradient-to-br from-brand-400 to-brand-600 rounded-xl flex items-center justify-center text-black font-black text-xl shadow-lg shadow-brand-500/20 mr-3 group-hover:scale-105 transition-transform">
-                   D
-                </div>
-                <div className="hidden md:block">
-                   <h1 className="font-bold text-lg leading-none tracking-tight text-white">DMP STUDIO</h1>
-                   <p className="text-[10px] text-brand-500 font-bold uppercase tracking-widest">AI Production</p>
-                </div>
-             </Link>
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden text-gray-400 hover:text-white"
+              aria-label="Open Menu"
+            >
+              <Menu size={24} />
+            </button>
+
+            <Link to="/" className="flex items-center group" onClick={() => openInfoModal('info')}>
+              <div className="w-10 h-10 mr-3 group-hover:scale-105 transition-transform">
+                <img src="/logo.png" alt="AI ADS CHANNEL" className="w-full h-full object-contain drop-shadow-lg" />
+              </div>
+              <div className="hidden md:block">
+                <h1 className="font-bold text-lg leading-none tracking-tight text-white">AI ADS CHANNEL</h1>
+                <p className="text-[10px] text-brand-500 font-bold uppercase tracking-widest">AI Production</p>
+              </div>
+            </Link>
           </div>
 
           {/* Central Navigation (Desktop) - Scrollable if many items */}
           <nav className="hidden md:flex items-center flex-1 justify-center max-w-4xl mx-4 overflow-hidden">
-             <div 
-                ref={navScrollRef}
-                onWheel={(e) => {
-                  if (navScrollRef.current) {
-                    navScrollRef.current.scrollLeft += e.deltaY;
-                  }
-                }}
-                className="flex items-center gap-1 overflow-x-auto no-scrollbar py-2 mask-linear-fade px-4"
-             >
-                {menuItems.map((item) => {
-                  const active = isActive(item.key);
-                  return (
-                    <Link
-                      key={item.key}
-                      to={item.key}
-                      onMouseEnter={(e) => handleMouseEnter(e, item.label)}
-                      onMouseLeave={handleMouseLeave}
-                      className={`
+            <div
+              ref={navScrollRef}
+              onWheel={(e) => {
+                if (navScrollRef.current) {
+                  navScrollRef.current.scrollLeft += e.deltaY;
+                }
+              }}
+              className="flex items-center gap-1 overflow-x-auto no-scrollbar py-2 mask-linear-fade px-4"
+            >
+              {menuItems.map((item) => {
+                const active = isActive(item.key);
+                return (
+                  <Link
+                    key={item.key}
+                    to={item.key}
+                    onMouseEnter={(e) => handleMouseEnter(e, item.label)}
+                    onMouseLeave={handleMouseLeave}
+                    className={`
                         relative flex items-center justify-center w-10 h-10 rounded-lg transition-all duration-200 flex-shrink-0
-                        ${active 
-                          ? 'bg-brand-600 text-white shadow-[0_0_15px_rgba(249,115,22,0.3)]' 
-                          : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200'}
+                        ${active
+                        ? 'bg-brand-600 text-white shadow-[0_0_15px_rgba(249,115,22,0.3)]'
+                        : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200'}
                       `}
-                      aria-label={item.label}
-                    >
-                      <item.icon size={18} strokeWidth={active ? 2.5 : 2} />
-                      {active && <div className="absolute -bottom-3 w-1 h-1 bg-brand-500 rounded-full shadow-[0_0_8px_rgba(249,115,22,0.8)]"></div>}
-                    </Link>
-                  );
-                })}
-             </div>
+                    aria-label={item.label}
+                  >
+                    <item.icon size={18} strokeWidth={active ? 2.5 : 2} />
+                    {active && <div className="absolute -bottom-3 w-1 h-1 bg-brand-500 rounded-full shadow-[0_0_8px_rgba(249,115,22,0.8)]"></div>}
+                  </Link>
+                );
+              })}
+            </div>
           </nav>
 
           {/* Right Actions: Search & Profile */}
           <div className="flex items-center gap-3 md:gap-5">
-             {/* Scientific "Command Center" Search Button */}
-             <button 
-               onClick={() => setSearchOpen(true)}
-               className="hidden lg:flex items-center bg-gray-900 border border-gray-800 rounded-full px-4 py-1.5 text-xs text-gray-500 w-64 group hover:border-brand-500/50 hover:bg-gray-800 transition-all cursor-pointer shadow-inner"
-               aria-label="Search Tools"
-             >
-                <Search size={14} className="mr-2 group-hover:text-brand-400 transition-colors" />
-                <span className="flex-1 text-left group-hover:text-gray-300">Tìm kiếm công cụ...</span>
-                <div className="flex items-center gap-1 bg-gray-800 px-1.5 py-0.5 rounded border border-gray-700 group-hover:border-gray-600">
-                   <Command size={10} />
-                   <span>K</span>
-                </div>
-             </button>
+            {/* Scientific "Command Center" Search Button */}
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="hidden lg:flex items-center bg-gray-900 border border-gray-800 rounded-full px-4 py-1.5 text-xs text-gray-500 w-64 group hover:border-brand-500/50 hover:bg-gray-800 transition-all cursor-pointer shadow-inner"
+              aria-label="Search Tools"
+            >
+              <Search size={14} className="mr-2 group-hover:text-brand-400 transition-colors" />
+              <span className="flex-1 text-left group-hover:text-gray-300">Tìm kiếm công cụ...</span>
+              <div className="flex items-center gap-1 bg-gray-800 px-1.5 py-0.5 rounded border border-gray-700 group-hover:border-gray-600">
+                <Command size={10} />
+                <span>K</span>
+              </div>
+            </button>
 
-             {/* Mobile Search Icon */}
-             <button 
-               onClick={() => setSearchOpen(true)} 
-               className="lg:hidden text-gray-400 hover:text-white"
-               aria-label="Search"
-             >
-               <Search size={20} />
-             </button>
+            {/* Mobile Search Icon */}
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="lg:hidden text-gray-400 hover:text-white"
+              aria-label="Search"
+            >
+              <Search size={20} />
+            </button>
 
-             <div className="h-6 w-px bg-gray-800 hidden md:block"></div>
+            <div className="h-6 w-px bg-gray-800 hidden md:block"></div>
 
-             <div className="flex items-center gap-2">
-                {/* API Key Status Button (NEW) */}
-                <div className="relative group">
-                  <button 
-                    onClick={handleConnectKey}
-                    className={`
+            <div className="flex items-center gap-2">
+              {/* API Key Status Button (NEW) */}
+              <div className="relative group">
+                <button
+                  onClick={handleConnectKey}
+                  className={`
                       hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all text-xs font-bold mr-2
-                      ${apiKeyStatus === 'connected' 
-                        ? 'bg-green-900/20 border-green-500/30 text-green-400 hover:bg-green-900/30' 
-                        : 'bg-red-900/20 border-red-500/30 text-red-400 hover:bg-red-900/30 animate-pulse'}
+                      ${apiKeyStatus === 'connected'
+                      ? 'bg-green-900/20 border-green-500/30 text-green-400 hover:bg-green-900/30'
+                      : 'bg-red-900/20 border-red-500/30 text-red-400 hover:bg-red-900/30 animate-pulse'}
                     `}
-                    aria-label="API Key Status"
-                  >
-                    {apiKeyStatus === 'connected' ? <Cloud size={14} /> : <Key size={14} />}
-                    {apiKeyStatus === 'connected' ? 'Pro Access' : 'Connect Key'}
-                  </button>
-                  {/* Hover Menu for Usage */}
-                  {apiKeyStatus === 'connected' && (
-                     <div className="absolute top-full right-0 mt-2 w-48 bg-gray-900 border border-gray-800 rounded-xl shadow-xl p-2 hidden group-hover:block animate-fadeIn z-50">
-                        <a href="https://aistudio.google.com/app/settings" target="_blank" className="flex items-center gap-2 text-xs text-gray-400 hover:text-white p-2 rounded hover:bg-gray-800">
-                           <BarChart3 size={14} /> Check Credits & Usage
-                        </a>
-                     </div>
-                  )}
-                </div>
-
-                {/* Home Button */}
-                <Link 
-                  to="/" 
-                  className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-brand-400 transition-colors border border-gray-800"
-                  title={t('layout.dashboard')}
-                  aria-label="Dashboard"
+                  aria-label="API Key Status"
                 >
-                  <Home size={16} />
-                </Link>
-
-                <button 
-                  onClick={toggleLanguage}
-                  className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-white transition-colors border border-gray-800"
-                  title={language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
-                  aria-label="Change Language"
-                >
-                  <Globe size={16} />
+                  {apiKeyStatus === 'connected' ? <Cloud size={14} /> : <Key size={14} />}
+                  {apiKeyStatus === 'connected' ? 'Pro Access' : 'Connect Key'}
                 </button>
-                
-                <button 
-                  className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-white transition-colors border border-gray-800 relative"
-                  aria-label="Notifications"
-                >
-                  <Bell size={16} />
-                  <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-gray-900"></span>
-                </button>
+                {/* Hover Menu for Usage */}
+                {apiKeyStatus === 'connected' && (
+                  <div className="absolute top-full right-0 mt-2 w-48 bg-gray-900 border border-gray-800 rounded-xl shadow-xl p-2 hidden group-hover:block animate-fadeIn z-50">
+                    <a href="https://aistudio.google.com/app/settings" target="_blank" className="flex items-center gap-2 text-xs text-gray-400 hover:text-white p-2 rounded hover:bg-gray-800">
+                      <BarChart3 size={14} /> Check Credits & Usage
+                    </a>
+                  </div>
+                )}
+              </div>
 
-                <div className="hidden md:flex items-center gap-2 ml-2 cursor-pointer group">
-                   <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-500 to-purple-600 p-[1px]">
-                      <div className="w-full h-full rounded-full bg-black flex items-center justify-center overflow-hidden">
-                         <span className="text-xs font-bold text-white group-hover:text-brand-400 transition-colors">DMP</span>
-                      </div>
-                   </div>
+              {/* Home Button */}
+              <Link
+                to="/"
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-brand-400 transition-colors border border-gray-800"
+                title={t('layout.dashboard')}
+                aria-label="Dashboard"
+              >
+                <Home size={16} />
+              </Link>
+
+              <button
+                onClick={toggleLanguage}
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-white transition-colors border border-gray-800"
+                title={language === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
+                aria-label="Change Language"
+              >
+                <Globe size={16} />
+              </button>
+
+              <button
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-gray-900 hover:bg-gray-800 text-gray-400 hover:text-white transition-colors border border-gray-800 relative"
+                aria-label="Notifications"
+              >
+                <Bell size={16} />
+                <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-gray-900"></span>
+              </button>
+
+              <div className="hidden md:flex items-center gap-2 ml-2 cursor-pointer group">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-500 to-purple-600 p-[1px]">
+                  <div className="w-full h-full rounded-full bg-black flex items-center justify-center overflow-hidden">
+                    <span className="text-xs font-bold text-white group-hover:text-brand-400 transition-colors">AI</span>
+                  </div>
                 </div>
-             </div>
+              </div>
+            </div>
           </div>
         </header>
 
         {/* Mobile Menu Drawer */}
         <div className={`fixed inset-0 z-40 bg-black/95 backdrop-blur-md transition-transform duration-300 md:hidden pt-20 px-6 ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-           <div className="grid grid-cols-3 gap-4">
-              {menuItems.map((item) => {
-                 const active = isActive(item.key);
-                 return (
-                    <Link
-                       key={item.key}
-                       to={item.key}
-                       onClick={() => setMobileMenuOpen(false)}
-                       className={`flex flex-col items-center justify-center p-4 rounded-2xl border transition-all ${active ? 'bg-brand-900/20 border-brand-500/50 text-brand-400' : 'bg-gray-900 border-gray-800 text-gray-400'}`}
-                    >
-                       <item.icon size={24} className="mb-2" />
-                       <span className="text-[10px] text-center font-medium leading-tight">{item.label}</span>
-                    </Link>
-                 );
-              })}
-           </div>
+          <div className="grid grid-cols-3 gap-4">
+            {menuItems.map((item) => {
+              const active = isActive(item.key);
+              return (
+                <Link
+                  key={item.key}
+                  to={item.key}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex flex-col items-center justify-center p-4 rounded-2xl border transition-all ${active ? 'bg-brand-900/20 border-brand-500/50 text-brand-400' : 'bg-gray-900 border-gray-800 text-gray-400'}`}
+                >
+                  <item.icon size={24} className="mb-2" />
+                  <span className="text-[10px] text-center font-medium leading-tight">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
         </div>
 
         {/* Main Content - Adjusted for Top Header */}
@@ -511,26 +511,26 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           <div className="p-4 md:p-8 max-w-[1920px] mx-auto w-full flex-1">
             {children}
           </div>
-          
+
           <footer className="py-6 border-t border-gray-900 bg-black text-center mt-auto">
-             <div className="text-gray-600 text-xs space-y-1 font-medium">
-                <p className="opacity-50 uppercase tracking-widest text-[10px]">Engineered by Gemini 3.0 Pro & Veo</p>
-                <div className="flex justify-center gap-4 pt-2">
-                   <button onClick={() => openInfoModal('info')} className="hover:text-brand-400 transition-colors flex items-center">
-                      <Info size={12} className="mr-1" /> About
-                   </button>
-                   <span className="text-gray-800">|</span>
-                   <button onClick={() => openInfoModal('contact')} className="hover:text-brand-400 transition-colors flex items-center group">
-                      <MessageSquare size={12} className="mr-1 group-hover:text-brand-400" />
-                      Support
-                   </button>
-                </div>
-             </div>
+            <div className="text-gray-600 text-xs space-y-1 font-medium">
+              <p className="opacity-50 uppercase tracking-widest text-[10px]">Engineered by Gemini 3.0 Pro & Veo</p>
+              <div className="flex justify-center gap-4 pt-2">
+                <button onClick={() => openInfoModal('info')} className="hover:text-brand-400 transition-colors flex items-center">
+                  <Info size={12} className="mr-1" /> About
+                </button>
+                <span className="text-gray-800">|</span>
+                <button onClick={() => openInfoModal('contact')} className="hover:text-brand-400 transition-colors flex items-center group">
+                  <MessageSquare size={12} className="mr-1 group-hover:text-brand-400" />
+                  Support
+                </button>
+              </div>
+            </div>
           </footer>
 
           <AIChatAssistant />
         </main>
-        
+
         <InfoModal isOpen={infoModalOpen} onClose={() => setInfoModalOpen(false)} initialTab={initialInfoTab} />
       </div>
     </ToastContext.Provider>

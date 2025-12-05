@@ -10,9 +10,9 @@ export interface Project {
   id: string;
   title: string;
   status: 'draft' | 'processing' | 'completed' | 'failed';
-  type: 'script' | 'video' | 'matrix' | 'trend' | 'magic' | 'interactive' | 'podcast'; 
+  type: 'script' | 'video' | 'matrix' | 'trend' | 'magic' | 'interactive' | 'podcast';
   previewUrl?: string;
-  createdAt: Date | number; 
+  createdAt: Date | number;
   deadline?: number; // NEW: Project Deadline
   targetAudience?: string; // NEW: Target Audience for the project
   data?: {
@@ -25,20 +25,37 @@ export interface Project {
     storyNodes?: StoryNode[]; // NEW: For Interactive Story
     podcastData?: any; // NEW: For Podcast
     [key: string]: any;
-  }; 
+  };
 }
 
 export enum AIModel {
-  // UPGRADE: Use Gemini 3.0 Pro for complex reasoning and creative direction
-  SCRIPT = 'gemini-3-pro-preview', 
-  // Use Flash for quick tasks
-  FAST_TEXT = 'gemini-2.5-flash',
+  // CORE LOGIC: "Gemini Pro" - Updated to latest stable models
+  // Reference: https://ai.google.dev/gemini-api/docs
+  SCRIPT = 'gemini-2.5-pro',  // Best for reasoning and complex tasks
+  // Fallback: 'gemini-pro-latest' if 2.5-pro not available
+
+  // REAL-TIME: "Gemini Flash" - Fast and efficient
+  FAST_TEXT = 'gemini-2.5-flash',  // Most balanced model with 1M token context
+  LIVE = 'gemini-2.5-flash',
+  // Alternative: 'gemini-2.5-flash-lite' for fastest/cost-efficient
+
+  // VIDEO: "Veo 3.1" - State-of-the-art video generation
+  // Reference: https://ai.google.dev/gemini-api/docs/models/veo
+  // Note: Video generation may require specific API access or Vertex AI
+  VIDEO_FAST = 'veo-3.1',  // Latest Veo model with native audio
+  VIDEO_HQ = 'veo-3.1',
+  // Fallbacks to try: 'veo-3', 'veo-2', 'veo-2.0-generate-preview-001'
+
+  // AUDIO & IMAGE
+  // TTS: Speech generation
+  TTS = 'gemini-2.5-flash-preview-tts',  // Updated from 2.5-flash-preview-tts
+  // Alternative: Check available TTS models in Google AI Studio
   
-  VIDEO_FAST = 'veo-3.1-fast-generate-preview',
-  VIDEO_HQ = 'veo-3.1-generate-preview',
-  TTS = 'gemini-2.5-flash-preview-tts',
-  IMAGE_GEN = 'imagen-4.0-generate-001',
-  LIVE = 'gemini-2.5-flash-native-audio-preview-09-2025' 
+  // IMAGE: "Nano Banana" - State-of-the-art image generation
+  // Reference: https://ai.google.dev/gemini-api/docs/models/imagen
+  IMAGE_GEN = 'nano-banana',  // Latest image generation model
+  // Alternative: 'nano-banana-pro' for higher quality
+  // Fallback: 'gemini-2.0-flash-exp-image-generation'
 }
 
 export const AIVoices = [
@@ -68,8 +85,8 @@ export interface SavedCharacter {
   name: string;
   imageBase64: string;
   style: string;
-  defaultVoiceId?: string; 
-  voiceSampleBase64?: string; 
+  defaultVoiceId?: string;
+  voiceSampleBase64?: string;
   createdAt: number;
   tags?: string[]; // NEW: Smart Tags
   stats?: { // NEW: Trading Card Stats
@@ -82,12 +99,12 @@ export interface SavedCharacter {
 
 // Advanced Video Configuration
 export interface VideoConfig {
-  resolution: '720p' | '1080p'; 
-  aspectRatio: '16:9' | '9:16' | '1:1' | '21:9'; 
-  fps: '24' | '30' | '60'; 
+  resolution: '720p' | '1080p';
+  aspectRatio: '16:9' | '9:16' | '1:1' | '21:9';
+  fps: '24' | '30' | '60';
   duration?: '5s' | '10s'; // NEW: Video Duration
-  sceneCount?: number; 
-  mode?: 'cinematic' | 'viral_shorts'; 
+  sceneCount?: number;
+  mode?: 'cinematic' | 'viral_shorts';
 }
 
 // Video Preset for Saving Settings
@@ -110,11 +127,11 @@ export interface StoryboardScene {
   visual_description: string;
   camera_angle: string;
   prompt_optimized: string;
-  audio_script?: string; 
+  audio_script?: string;
   status: 'pending' | 'generating' | 'completed' | 'error';
   video_url?: string;
-  audio_url?: string; 
-  voice_gender?: 'Male' | 'Female'; 
+  audio_url?: string;
+  voice_gender?: 'Male' | 'Female';
   thumbnail_url?: string; // Added for image preview
 }
 
@@ -132,8 +149,8 @@ export interface EditorClip {
   content?: string;
   thumbnail?: string;
   name: string;
-  startOffset: number; 
-  duration: number; 
+  startOffset: number;
+  duration: number;
 }
 
 export interface EditorOverlay {
@@ -153,9 +170,9 @@ export interface EditorOverlay {
 
 // Viral Analysis Types
 export interface ViralAnalysis {
-  hookScore: number; 
-  retentionScore: number; 
-  totalScore: number; 
+  hookScore: number;
+  retentionScore: number;
+  totalScore: number;
   suggestions: string[];
   viralTitle: string;
   hashtags: string[];
@@ -164,9 +181,9 @@ export interface ViralAnalysis {
 // Brand Kit Settings
 export interface BrandSettings {
   brandName: string;
-  primaryColor: string; 
-  secondaryColor: string; 
-  brandVoice: string; 
+  primaryColor: string;
+  secondaryColor: string;
+  brandVoice: string;
   logoUrl?: string;
 }
 
@@ -176,9 +193,9 @@ export interface PromptTemplate {
   label: string;
   category: 'Viral' | 'Business' | 'Lifestyle' | 'Creative' | 'Real Estate' | 'Custom' | 'Architecture' | 'Fashion' | 'KOL' | 'Travel' | 'Inspirational' | 'Trend' | 'Emotional';
   content: string;
-  style?: string; 
+  style?: string;
   icon?: string;
-  isCustom?: boolean; 
+  isCustom?: boolean;
   author?: string; // NEW: For Community Hub
   likes?: number; // NEW: For Community Hub
 }
@@ -246,7 +263,7 @@ export interface StoryNode {
   title: string;
   prompt: string;
   videoUrl?: string;
-  
+
   // NEW FIELDS for Graph Editor & Audio
   x?: number;
   y?: number;
@@ -272,13 +289,13 @@ export interface ChatMessage {
 
 // NEW: AI Color Grading Response
 export interface ColorGradeParams {
-  contrast: number; 
-  saturation: number; 
-  brightness: number; 
-  sepia: number; 
-  hueRotate: number; 
-  grayscale: number; 
-  blur: number; 
+  contrast: number;
+  saturation: number;
+  brightness: number;
+  sepia: number;
+  hueRotate: number;
+  grayscale: number;
+  blur: number;
 }
 
 // NEW: Social Schedule Post

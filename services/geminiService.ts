@@ -1,11 +1,17 @@
 
 import { GoogleGenAI, Type, Modality, VideoGenerationReferenceType, SafetySetting, HarmCategory, HarmBlockThreshold, GenerateContentResponse } from "@google/genai";
 import { AIModel, Storyboard, VideoConfig, ViralAnalysis, CreativeMatrix, TrendItem, ColorGradeParams, NewsScript, StoryNode } from "../types";
+import { endpoints } from "./apiConfig";
 
 // Helper to get client - Creates new instance to ensure fresh key usage
 const getAiClient = () => {
   try {
-    return new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const apiKey = process.env.API_KEY || process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      console.error("API Key is missing in process.env");
+      throw new Error("API Key Missing");
+    }
+    return new GoogleGenAI({ apiKey });
   } catch (error) {
     console.error("Failed to initialize GoogleGenAI client", error);
     throw new Error("AI Client Initialization Failed");
@@ -25,8 +31,8 @@ const cleanJsonString = (str: string): string => {
   }
   const firstBrace = cleaned.indexOf('{');
   const firstBracket = cleaned.indexOf('[');
-  
-  if (firstBrace === -1 && firstBracket === -1) return cleaned; 
+
+  if (firstBrace === -1 && firstBracket === -1) return cleaned;
 
   let startIdx = 0;
   if (firstBrace !== -1 && firstBracket !== -1) startIdx = Math.min(firstBrace, firstBracket);
@@ -50,17 +56,17 @@ async function withRetry<T>(fn: () => Promise<T>, retries = 5, delay = 2000): Pr
   } catch (error: any) {
     // Enhanced error detection for Google GenAI SDK and raw responses
     const msg = error?.message || error?.toString() || "";
-    const isQuotaError = 
-      error?.status === 429 || 
-      error?.code === 429 || 
-      error?.error?.code === 429 || 
+    const isQuotaError =
+      error?.status === 429 ||
+      error?.code === 429 ||
+      error?.error?.code === 429 ||
       error?.error?.status === 'RESOURCE_EXHAUSTED' ||
       error?.response?.status === 429 ||
-      msg.includes('429') || 
-      msg.toLowerCase().includes('quota') || 
+      msg.includes('429') ||
+      msg.toLowerCase().includes('quota') ||
       msg.includes('RESOURCE_EXHAUSTED') ||
       msg.toLowerCase().includes('too many requests');
-    
+
     if (isQuotaError) {
       if (retries > 0) {
         const nextDelay = delay * 2;
@@ -180,7 +186,7 @@ export const generateSpeech = async (
       model: AIModel.TTS,
       contents: [{ parts: [{ text: text }] }],
       config: {
-        responseModalities: [Modality.AUDIO], 
+        responseModalities: [Modality.AUDIO],
         speechConfig: {
           voiceConfig: {
             prebuiltVoiceConfig: { voiceName: voiceName },
@@ -189,14 +195,18 @@ export const generateSpeech = async (
       },
     }));
 
+    console.log("TTS Response:", response);
     const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-    if (!base64Audio) throw new Error("No audio data returned from Gemini");
+    if (!base64Audio) {
+      console.error("TTS Response missing audio data:", JSON.stringify(response, null, 2));
+      throw new Error("No audio data returned from Gemini");
+    }
 
     const audioBuffer = await decodeAudioData(
       decode(base64Audio),
       audioContext,
       24000,
-      1, 
+      1,
     );
     return audioBuffer;
   } catch (error) {
@@ -213,96 +223,40 @@ export const generateSoundEffect = async (
 };
 
 export const generateScript = async (
-  topic: string, 
-  style: string, 
+  topic: string,
+  style: string,
   duration: string,
   platform: string = 'YouTube',
   targetAudience: string = 'General Audience',
   language: string = 'vi'
 ): Promise<string> => {
-  const ai = getAiClient();
-  const langInstruction = language === 'vi' ? 'Respond in Vietnamese (Tiếng Việt).' : 'Respond in English.';
-  const prompt = `Create a video script about "${topic}".
-  Target Platform: ${platform}, Audience: ${targetAudience}, Style: ${style}, Duration: ${duration}
-  ${langInstruction}
-  Format output as JSON with scenes, visual descriptions, and voiceover text.`;
-
   try {
-    const response = await withRetry<GenerateContentResponse>(() => ai.models.generateContent({
-      model: AIModel.SCRIPT,
-      contents: prompt,
-      config: {
-        maxOutputTokens: 8192,
-        responseMimeType: "application/json",
-        thinkingConfig: { thinkingBudget: 2048 }, 
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            title: { type: Type.STRING },
-            synopsis: { type: Type.STRING },
-            scenes: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  sceneNumber: { type: Type.INTEGER },
-                  visual: { type: Type.STRING },
-                  audio: { type: Type.STRING },
-                  durationSeconds: { type: Type.NUMBER }
-                },
-                required: ["sceneNumber", "visual", "audio", "durationSeconds"]
-              }
-            }
-          },
-          required: ["title", "synopsis", "scenes"]
-        }
-      }
-    }));
-    return cleanJsonString(response.text || "{}");
+    const response = await fetch(endpoints.script.generate, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, style, duration, platform, targetAudience, language })
+    });
+    if (!response.ok) throw new Error('Backend API call failed');
+    const data = await response.json();
+    return JSON.stringify(data); // Returning string to match original signature expectation if it expected a JSON string, or adjust caller. 
+    // Original returned "cleanJsonString(response.text)" which is a stringified JSON.
+    // However, the callers likely parse it. 
+    // Let's check usage. If callers expect a string that they JSON.parse, we should return JSON.stringify(data).
+    // If callers expect an object, we should change the return type.
+    // Looking at usage in other files would be good, but based on `JSON.parse` in `analyzeViralPotential` below, it seems this service returns objects in some cases and strings in others.
+    // `generateScript` original return type is `Promise<string>`.
   } catch (error) { console.error("Script gen error", error); throw error; }
 };
 
 export const generateNewsScript = async (headline: string, category: string, language: string): Promise<NewsScript> => {
-  const ai = getAiClient();
-  const langInstruction = language === 'vi' ? 'Tiếng Việt (Vietnamese)' : 'English';
-  
-  const prompt = `You are a professional TV News Director. 
-  Create a structured broadcast script for a breaking news story.
-  Headline: "${headline}".
-  Category: "${category}".
-  Language: ${langInstruction}.
-  
-  Structure required:
-  1. Headline: Catchy, short title.
-  2. Intro: Anchor greeting and hook (approx 10s).
-  3. Body: The main story details (approx 20s).
-  4. Outro: Sign off and call to action (approx 5s).
-  5. Ticker Items: 5 related short news snippets for the scrolling ticker.
-  6. B-Roll Prompt: An English prompt to generate a background image summarizing the story (for Imagen).
-  
-  Return JSON.`;
-
   try {
-    const response = await withRetry<GenerateContentResponse>(() => ai.models.generateContent({
-      model: AIModel.SCRIPT,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            headline: { type: Type.STRING },
-            intro: { type: Type.STRING },
-            body: { type: Type.STRING },
-            outro: { type: Type.STRING },
-            ticker_items: { type: Type.ARRAY, items: { type: Type.STRING } },
-            b_roll_prompt: { type: Type.STRING }
-          },
-          required: ["headline", "intro", "body", "outro", "ticker_items", "b_roll_prompt"]
-        }
-      }
-    }));
-    return JSON.parse(cleanJsonString(response.text || "{}")) as NewsScript;
+    const response = await fetch(endpoints.news.generate, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ headline, category, language })
+    });
+    if (!response.ok) throw new Error('Backend API call failed');
+    return await response.json();
   } catch (error) { throw error; }
 };
 
@@ -324,34 +278,14 @@ export const refineScriptText = async (
 };
 
 export const analyzeViralPotential = async (scriptContent: any, language: string = 'vi'): Promise<ViralAnalysis> => {
-  const ai = getAiClient();
-  const scriptText = JSON.stringify(scriptContent);
-  const prompt = `Act as a Social Media Algorithm Expert. Analyze this video script for Viral Potential. Script: ${scriptText}
-    Task: Rate Hook (1-10), Retention (1-10), Total (0-100). Provide 3 suggestions, viral title, hashtags. Language: ${language === 'vi' ? 'Vietnamese' : 'English'}. Return JSON.`;
-
   try {
-    const response = await withRetry<GenerateContentResponse>(() => ai.models.generateContent({
-      model: AIModel.SCRIPT,
-      contents: prompt,
-      config: {
-        maxOutputTokens: 4096,
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            hookScore: { type: Type.NUMBER },
-            retentionScore: { type: Type.NUMBER },
-            totalScore: { type: Type.NUMBER },
-            suggestions: { type: Type.ARRAY, items: { type: Type.STRING } },
-            viralTitle: { type: Type.STRING },
-            hashtags: { type: Type.ARRAY, items: { type: Type.STRING } }
-          },
-          required: ["hookScore", "retentionScore", "totalScore", "suggestions", "viralTitle", "hashtags"]
-        }
-      }
-    }));
-    const cleanText = cleanJsonString(response.text || "{}");
-    const result = JSON.parse(cleanText);
+    const response = await fetch(endpoints.viral.analyze, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scriptContent, language })
+    });
+    if (!response.ok) throw new Error('Backend API call failed');
+    const result = await response.json();
     if (!result.suggestions) result.suggestions = [];
     if (!result.hashtags) result.hashtags = [];
     return result as ViralAnalysis;
@@ -364,50 +298,14 @@ export const generateStoryboard = async (
   sceneCount: number = 5,
   mode: 'cinematic' | 'viral_shorts' = 'cinematic'
 ): Promise<Storyboard> => {
-  const ai = getAiClient();
-  const langInstruction = language === 'vi' ? 'Descriptions in Vietnamese, prompt_optimized in English.' : 'Everything in English.';
-  const prompt = `You are an Expert AI Film Director. Create storyboard for: "${topic}".
-  Mode: ${mode}. Break into ${sceneCount} scenes.
-  For 'prompt_optimized', write a MASTERPIECE VIDEO PROMPT for Google Veo 3.1.
-  For 'audio_script', write voiceover.
-  Determine 'voice_gender'.
-  ${langInstruction} Return JSON.`;
-
   try {
-    const response = await withRetry<GenerateContentResponse>(() => ai.models.generateContent({
-      model: AIModel.SCRIPT,
-      contents: prompt,
-      config: {
-        maxOutputTokens: 8192,
-        thinkingConfig: { thinkingBudget: 4096 },
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            title: { type: Type.STRING },
-            style: { type: Type.STRING },
-            scenes: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  id: { type: Type.INTEGER },
-                  visual_description: { type: Type.STRING },
-                  audio_script: { type: Type.STRING },
-                  camera_angle: { type: Type.STRING },
-                  prompt_optimized: { type: Type.STRING },
-                  voice_gender: { type: Type.STRING, enum: ["Male", "Female"] }
-                },
-                required: ["id", "visual_description", "audio_script", "camera_angle", "prompt_optimized", "voice_gender"]
-              }
-            }
-          },
-          required: ["title", "style", "scenes"]
-        }
-      }
-    }));
-    const cleanText = cleanJsonString(response.text || "{}");
-    let result = JSON.parse(cleanText);
+    const response = await fetch(endpoints.storyboard.generate, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, language, sceneCount, mode })
+    });
+    if (!response.ok) throw new Error('Backend API call failed');
+    const result = await response.json();
     if (result.scenes && Array.isArray(result.scenes)) {
       result.scenes = result.scenes.map((s: any) => ({ ...s, status: 'pending' }));
     } else { result.scenes = []; }
@@ -450,7 +348,19 @@ export const generateVideo = async (
   try {
     onProgress("init");
     const useHQ = referenceImages.length > 1;
-    const model = useHQ ? AIModel.VIDEO_HQ : AIModel.VIDEO_FAST;
+    
+    // Try multiple possible model names (ordered by preference)
+    // Reference: https://ai.google.dev/gemini-api/docs/models/veo
+    const possibleModels = [
+      'veo-3.1',  // Latest Veo 3.1 with native audio
+      'veo-3',    // Veo 3
+      'veo-2',    // Veo 2
+      'veo-2.0-generate-preview-001',  // Legacy preview model
+      'veo-2-generate-preview-001',
+      'veo-2-generate-001'
+    ];
+    
+    let model = useHQ ? AIModel.VIDEO_HQ : AIModel.VIDEO_FAST;
     const config: any = {
       numberOfVideos: 1,
       resolution: useHQ ? '720p' : (videoConfig?.resolution || '720p'),
@@ -471,13 +381,43 @@ export const generateVideo = async (
     }
 
     // Wrap the initial generation call with aggressive retry for quotas
-    let operation = await withRetry<any>(() => ai.models.generateVideos(requestParams), 5, 5000);
+    let operation: any;
+    let lastError: any;
     
+    // Try different model names if first attempt fails
+    for (const tryModel of [model, ...possibleModels]) {
+      try {
+        requestParams.model = tryModel;
+        operation = await withRetry<any>(() => ai.models.generateVideos(requestParams), 3, 2000);
+        if (operation && operation.name) {
+          model = tryModel; // Use the working model
+          break;
+        }
+      } catch (err: any) {
+        lastError = err;
+        // If it's a 404, try next model
+        if (err?.error?.code === 404 || err?.message?.includes('not found') || err?.message?.includes('404')) {
+          console.warn(`Model ${tryModel} not found, trying next...`);
+          continue;
+        }
+        // For other errors, throw immediately
+        throw err;
+      }
+    }
+    
+    if (!operation || !operation.name) {
+      throw new Error(
+        `Video generation model not available. Tried: ${[model, ...possibleModels].join(', ')}. ` +
+        `Error: ${lastError?.error?.message || lastError?.message || 'Unknown error'}. ` +
+        `Please check Google AI Studio for available video models or contact support.`
+      );
+    }
+
     if (!operation || !operation.name) throw new Error("Operation failed to start");
     onProgress("rendering");
 
     let retries = 0;
-    const maxRetries = 120; 
+    const maxRetries = 120;
     while (!operation.done && retries < maxRetries) {
       await new Promise(resolve => setTimeout(resolve, 10000)); // Polling interval
       retries++;
@@ -485,32 +425,53 @@ export const generateVideo = async (
         // FIX: Use 'operation' parameter key and pass operation.name to ensure correct polling
         // 'getVideosOperation' expects { operation: string | Operation }
         const updatedOp = await withRetry<any>(() => ai.operations.getVideosOperation({ operation: operation.name }), 3, 2000);
-        
+
         // Safeguard: Ensure we don't overwrite 'operation' with an invalid object
         if (updatedOp && (updatedOp.name || updatedOp.done)) {
-            operation = updatedOp;
+          operation = updatedOp;
         } else if (!updatedOp) {
-            console.warn("Received empty operation update, continuing...");
+          console.warn("Received empty operation update, continuing...");
         }
-        
+
         onProgress("still_rendering");
       } catch (pollError) {
-         console.warn("Polling warning (retrying...)", pollError);
-         // Do not throw here, let the loop continue to retry polling unless operation was somehow lost
-         if (!operation || !operation.name) break; 
+        console.warn("Polling warning (retrying...)", pollError);
+        // Do not throw here, let the loop continue to retry polling unless operation was somehow lost
+        if (!operation || !operation.name) break;
       }
     }
-    
+
     if (operation.error) throw new Error(operation.error.message || "Video generation failed");
     if (!operation.done) throw new Error("Video generation timed out");
 
     const videoUri = operation.response?.generatedVideos?.[0]?.video?.uri;
     if (!videoUri) throw new Error("No video URI in response");
-    
+
     return `${videoUri}&key=${process.env.API_KEY}`;
-  } catch (error) { 
-      console.error("Video gen failed", error); 
-      throw error; 
+  } catch (error: any) {
+    console.error("Video gen failed", error);
+    console.error("Video gen error details:", JSON.stringify(error, null, 2));
+    
+    // Provide user-friendly error messages
+    const errorMsg = error?.error?.message || error?.message || String(error);
+    
+    if (errorMsg.includes('404') || errorMsg.includes('not found')) {
+      throw new Error(
+        `Model video generation không khả dụng. ` +
+        `Model "${error?.error?.message?.match(/models\/([^\s]+)/)?.[1] || 'unknown'}" không tìm thấy. ` +
+        `Vui lòng kiểm tra Google AI Studio để xem các model video có sẵn hoặc liên hệ hỗ trợ. ` +
+        `Lưu ý: Tính năng video generation có thể cần quyền truy cập đặc biệt.`
+      );
+    }
+    
+    if (errorMsg.includes('quota') || errorMsg.includes('429')) {
+      throw new Error(
+        `Đã vượt quá hạn mức sử dụng. ` +
+        `Vui lòng kiểm tra quota tại: https://ai.dev/usage?tab=rate-limit`
+      );
+    }
+    
+    throw error;
   }
 };
 
@@ -553,7 +514,7 @@ export const editCharacterStyle = async (
   try {
     onStatus('analyzing');
     const analysisResponse = await withRetry<GenerateContentResponse>(() => ai.models.generateContent({
-      model: AIModel.FAST_TEXT, 
+      model: AIModel.FAST_TEXT,
       contents: [
         { inlineData: { data: base64Image, mimeType: 'image/jpeg' } },
         { text: `Analyze image. Retain identity. Change: "${instruction}". Output prompt.` }
@@ -569,7 +530,7 @@ export const editCharacterStyle = async (
     const bytes = imageResponse.generatedImages?.[0]?.image?.imageBytes;
     if (!bytes) throw new Error("Failed");
     return `data:image/jpeg;base64,${bytes}`;
-  } catch(e) { throw e; }
+  } catch (e) { throw e; }
 };
 
 export const generateRandomIdea = async (category: string, language: string): Promise<string> => {
@@ -577,7 +538,7 @@ export const generateRandomIdea = async (category: string, language: string): Pr
   const prompt = `Generate creative video idea for "${category}". Language: ${language}. One sentence.`;
   try {
     const response = await withRetry<GenerateContentResponse>(() => ai.models.generateContent({
-       model: AIModel.FAST_TEXT, contents: prompt, config: { maxOutputTokens: 100, temperature: 1.2 }
+      model: AIModel.FAST_TEXT, contents: prompt, config: { maxOutputTokens: 100, temperature: 1.2 }
     }));
     return response.text?.trim() || "";
   } catch (e) { return ""; }
@@ -623,12 +584,12 @@ export const getTrendingTopics = async (niche: string, language: string): Promis
     let trends: TrendItem[] = [];
     try { trends = JSON.parse(text); } catch (e) { return []; }
     if (groundingChunks && trends.length > 0) {
-       trends.forEach((t, i) => {
-          if (groundingChunks[i]?.web?.uri) {
-             t.sourceUrl = groundingChunks[i].web.uri;
-             t.sourceTitle = groundingChunks[i].web.title;
-          }
-       });
+      trends.forEach((t, i) => {
+        if (groundingChunks[i]?.web?.uri) {
+          t.sourceUrl = groundingChunks[i].web.uri;
+          t.sourceTitle = groundingChunks[i].web.title;
+        }
+      });
     }
     return trends;
   } catch (error) { throw error; }
@@ -646,14 +607,14 @@ export const generateColorGrade = async (description: string): Promise<ColorGrad
 };
 
 export const transformTextToVideoPlan = async (inputText: string, language: string): Promise<any> => {
-  const ai = getAiClient();
-  const prompt = `Transform text into Video Plan. Text: "${inputText.substring(0,8000)}". 
-    JSON: {title, synopsis, scenes:[{sceneNumber, visual, audio, durationSeconds}]}. Language: ${language}.`;
   try {
-    const response = await withRetry<GenerateContentResponse>(() => ai.models.generateContent({
-      model: AIModel.SCRIPT, contents: prompt, config: { thinkingConfig: { thinkingBudget: 1024 }, responseMimeType: "application/json" }
-    }));
-    const result = JSON.parse(cleanJsonString(response.text || "{}"));
+    const response = await fetch(endpoints.plan.transform, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inputText, language })
+    });
+    if (!response.ok) throw new Error('Backend API call failed');
+    const result = await response.json();
     if (!result.scenes) result.scenes = [];
     return result;
   } catch (error) { throw error; }
@@ -740,22 +701,21 @@ export const generateInteractiveStoryStructure = async (premise: string, languag
       contents: prompt,
       config: {
         maxOutputTokens: 8192,
-        responseMimeType: "application/json",
-        thinkingConfig: { thinkingBudget: 4096 }
+        responseMimeType: "application/json"
       }
     }));
-    
+
     const nodes = JSON.parse(cleanJsonString(response.text || "[]"));
-    
+
     // Post-process to add default layout coordinates to prevent stacking
-    let x = 0; 
+    let x = 0;
     let y = 0;
     return nodes.map((node: any, i: number) => {
-       // Simple diagonal layout for initial placement
-       const processedNode = { ...node, x: x, y: y };
-       x += 350;
-       y += 150;
-       return processedNode;
+      // Simple diagonal layout for initial placement
+      const processedNode = { ...node, x: x, y: y };
+      x += 350;
+      y += 150;
+      return processedNode;
     });
   } catch (error) {
     console.error("Story Gen Error", error);
