@@ -2,7 +2,7 @@
 import React, { useState, useEffect, createContext, useContext, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  LayoutGrid, Folder, Type, Film, Wand2, Bot, Settings, Menu, X, Globe, Mic, Scissors, Radio, Clapperboard, Grid3x3, Zap, Book, Youtube, Sparkles, CheckCircle2, AlertCircle, Info, MessageSquare, Calendar, Music, Search, Bell, Command, ChevronRight, ArrowRight, Home, Building, Key, Cloud, BarChart3, Tv, Headphones, GitBranch
+  LayoutGrid, Folder, Type, Film, Wand2, Bot, Settings, Menu, X, Globe, Mic, Scissors, Radio, Clapperboard, Grid3x3, Zap, Book, Youtube, Sparkles, CheckCircle2, AlertCircle, Info, MessageSquare, Calendar, Music, Search, Bell, Command, ChevronRight, ArrowRight, Home, Building, Key, Cloud, BarChart3, Tv, Headphones, GitBranch, Store, Layers, FolderOpen, PieChart, Music2
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import AIChatAssistant from './AIChatAssistant';
@@ -35,10 +35,12 @@ const TOOL_GROUPS = [
     color: 'text-brand-400',
     items: [
       { key: '/projects', icon: Folder, label: 'Quản lý Dự án', desc: 'Theo dõi tiến độ từ A-Z' },
+      { key: '/analytics', icon: PieChart, label: 'Phân tích & Thống kê', desc: 'Dashboard insights' },
       { key: '/magic', icon: Sparkles, label: 'Magic Producer', desc: 'Từ ý tưởng thô ra video' },
       { key: '/newsroom', icon: Tv, label: 'AI Newsroom', desc: 'Phòng tin tức ảo (Anchor)' },
       { key: '/real-estate', icon: Building, label: 'BĐS Virtual Tour', desc: 'Video chính chủ cho Môi giới' },
       { key: '/script', icon: Type, label: 'Kịch bản AI', desc: 'Viết kịch bản phân cảnh' },
+      { key: '/batch', icon: Layers, label: 'Batch Processing', desc: 'Tạo nhiều video cùng lúc' },
       { key: '/agents', icon: Bot, label: 'Đạo diễn AI', desc: 'Tự động hóa sản xuất' },
       { key: '/video', icon: Film, label: 'Tạo Video (Veo)', desc: 'Generative Video AI' },
     ]
@@ -63,9 +65,12 @@ const TOOL_GROUPS = [
     items: [
       { key: '/post', icon: Wand2, label: 'Hậu kỳ (Editor)', desc: 'Cắt ghép & Chỉnh màu' },
       { key: '/audio', icon: Music, label: 'Phòng thu Audio', desc: 'Giọng đọc & SFX' },
+      { key: '/music', icon: Music2, label: 'Tạo Nhạc nền', desc: 'AI Music Generator' },
       { key: '/clips', icon: Clapperboard, label: 'Viral Clipper', desc: 'Cắt video ngắn tự động' },
+      { key: '/assets', icon: FolderOpen, label: 'Quản lý Assets', desc: 'Media library' },
       { key: '/scheduler', icon: Calendar, label: 'Lịch đăng bài', desc: 'Quản lý xuất bản' },
       { key: '/library', icon: Book, label: 'Thư viện Prompt', desc: 'Lưu trữ mẫu câu lệnh' },
+      { key: '/marketplace', icon: Store, label: 'Template Market', desc: 'Khám phá templates' },
     ]
   }
 ];
@@ -164,12 +169,14 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
   const menuItems = [
     { key: '/', icon: LayoutGrid, label: t('layout.dashboard') },
+    { key: '/analytics', icon: PieChart, label: 'Analytics' },
     { key: '/projects', icon: Folder, label: t('layout.projects') },
     { key: '/newsroom', icon: Tv, label: t('layout.newsroom') },
     { key: '/interactive', icon: GitBranch, label: 'Story Mode' },
     { key: '/podcast', icon: Headphones, label: 'Podcast' },
     { key: '/magic', icon: Sparkles, label: t('layout.magic_producer') },
     { key: '/script', icon: Type, label: t('layout.ai_script') },
+    { key: '/batch', icon: Layers, label: 'Batch' },
     { key: '/video', icon: Film, label: t('layout.ai_video') },
     { key: '/agents', icon: Bot, label: t('layout.ai_agents') },
     { key: '/live', icon: Radio, label: t('layout.live_brainstorm') },
@@ -177,9 +184,12 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     { key: '/matrix', icon: Grid3x3, label: t('layout.creative_matrix') },
     { key: '/studio', icon: Scissors, label: t('layout.studio') },
     { key: '/audio', icon: Music, label: t('layout.ai_voice') },
+    { key: '/music', icon: Music2, label: 'Music' },
     { key: '/clips', icon: Clapperboard, label: t('layout.ai_clips') },
+    { key: '/assets', icon: FolderOpen, label: 'Assets' },
     { key: '/post', icon: Wand2, label: t('layout.post_production') },
     { key: '/scheduler', icon: Calendar, label: 'Scheduler' },
+    { key: '/marketplace', icon: Store, label: 'Market' },
     { key: '/library', icon: Book, label: t('layout.prompt_library') },
     { key: '/settings', icon: Settings, label: t('layout.settings') },
   ];
